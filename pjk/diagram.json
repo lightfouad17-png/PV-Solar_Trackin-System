@@ -1,0 +1,124 @@
+{
+  "version": 1,
+  "author": "Anonymous maker",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-s2-devkitm-1",
+      "id": "esp",
+      "top": -23.51,
+      "left": 225.37,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot1",
+      "top": 10.6,
+      "left": -10.9,
+      "rotate": 270,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot2",
+      "top": 106.6,
+      "left": -49.3,
+      "rotate": 270,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot3",
+      "top": 135.4,
+      "left": 46.7,
+      "rotate": 270,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot4",
+      "top": 39.4,
+      "left": 85.1,
+      "rotate": 270,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-photoresistor-sensor",
+      "id": "ldr1",
+      "top": -54.4,
+      "left": -95.2,
+      "attrs": {}
+    },
+    { "type": "wokwi-a4988", "id": "drv1", "top": 52.8, "left": 369.6, "attrs": {} },
+    {
+      "type": "wokwi-stepper-motor",
+      "id": "stepper1",
+      "top": 2.53,
+      "left": 458.49,
+      "rotate": 90,
+      "attrs": { "size": "17" }
+    },
+    { "type": "wokwi-led", "id": "led1", "top": -186, "left": 205.4, "attrs": { "color": "red" } },
+    {
+      "type": "wokwi-led",
+      "id": "led2",
+      "top": -186,
+      "left": 301.4,
+      "attrs": { "color": "limegreen" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r1",
+      "top": -120,
+      "left": 201.05,
+      "rotate": 90,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r2",
+      "top": -120,
+      "left": 297.05,
+      "rotate": 90,
+      "attrs": { "value": "220" }
+    }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+    [ "drv1:1A", "stepper1:A+", "green", [ "h19.35", "v-9.52" ] ],
+    [ "stepper1:A-", "drv1:1B", "green", [ "h-19.2", "v28.8" ] ],
+    [ "drv1:2A", "stepper1:B+", "green", [ "h19.35", "v0.08" ] ],
+    [ "stepper1:B-", "drv1:2B", "green", [ "h-19.2", "v-28.81" ] ],
+    [ "drv1:VDD", "esp:3V3", "green", [ "h19.35", "v-163.12", "h-211.2" ] ],
+    [ "drv1:GND.1", "esp:GND.2", "black", [ "v19.28", "h-76.65", "v-144" ] ],
+    [ "drv1:RESET", "esp:3V3", "green", [ "h-19.2", "v-134.4", "h-124.8", "v0" ] ],
+    [ "drv1:SLEEP", "drv1:RESET", "green", [ "h0" ] ],
+    [ "drv1:MS3", "drv1:MS2", "green", [ "h0" ] ],
+    [ "drv1:MS2", "drv1:MS1", "green", [ "h0" ] ],
+    [ "drv1:MS1", "esp:GND.2", "green", [ "h-28.8", "v-67.2", "h19.2" ] ],
+    [ "drv1:STEP", "esp:18", "green", [ "h-28.8", "v76.8" ] ],
+    [ "drv1:DIR", "esp:19", "green", [ "h-19.2", "v57.6" ] ],
+    [ "drv1:ENABLE", "esp:21", "green", [ "h-38.4", "v105.6" ] ],
+    [ "pot4:VCC", "esp:3V3", "red", [ "h48", "v-66.4" ] ],
+    [ "pot1:VCC", "esp:3V3", "red", [ "h57.6", "v-37.6" ] ],
+    [ "pot2:VCC", "esp:3V3", "red", [ "h182.4", "v-66.4" ] ],
+    [ "pot3:VCC", "esp:3V3", "red", [ "h86.4", "v-47.2" ] ],
+    [ "pot3:GND", "esp:GND.1", "black", [ "h86.4", "v9.6", "h28.8" ] ],
+    [ "pot4:GND", "esp:GND.1", "black", [ "h48", "v96" ] ],
+    [ "pot2:GND", "esp:GND.1", "black", [ "h19.2", "v67.2", "h134.4", "v-38.4" ] ],
+    [ "pot1:GND", "esp:GND.1", "black", [ "h19.2", "v67.2", "h124.8", "v67.2" ] ],
+    [ "esp:1", "pot1:SIG", "green", [ "h-163.2", "v28.8" ] ],
+    [ "esp:2", "pot4:SIG", "green", [ "h-57.6", "v48" ] ],
+    [ "esp:3", "pot2:SIG", "green", [ "h-19.2", "v86.4", "h-172.8", "v19.2" ] ],
+    [ "esp:4", "pot3:SIG", "green", [ "h-48", "v124.8" ] ],
+    [ "esp:3V3", "ldr1:VCC", "red", [ "v0" ] ],
+    [ "ldr1:GND", "esp:GND.2", "black", [ "h0" ] ],
+    [ "ldr1:AO", "esp:5", "green", [ "h134.4", "v-0.7" ] ],
+    [ "r2:2", "esp:18", "green", [ "h355.2", "v296.4", "h-355.2" ] ],
+    [ "esp:19", "r1:2", "green", [ "h345.6", "v-249.6", "h-9.6" ] ],
+    [ "led2:C", "esp:GND.2", "green", [ "v0" ] ],
+    [ "led1:C", "esp:GND.2", "green", [ "v9.6", "h96.4" ] ]
+  ],
+  "dependencies": {}
+}

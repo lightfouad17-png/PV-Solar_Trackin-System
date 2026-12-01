@@ -1,0 +1,249 @@
+AC Machine Diagnosis: Batch 1 Ingestion Report
+Data Architect and Curator report, 2026-10-27. Workbook: AC_Machine_Diagnosis_Data_Workbook_v1.0.0.xlsx (schema 1.0.0).
+The workbook has 25 sheets and 3,587 live check formulas, recalculated with no errors. Every machine_id used in the other sheets exists in the Machines sheet. Tables were read from PDF text layers and checked by internal consistency (27 checks in the Cross_Checks sheet). They were not compared against page images.
+B. Ingestion summary
+Thirteen files were received:
+• Role brief: Fr.pdf (instructions only).
+• Fault documents: the fault datasheet PDF and its CSV, and the measurement-log template.
+• Catalogues: the illustrative Machines_Catalog.xlsx, the real-machine catalogue, and the two CSV copies of the illustrative one.
+• Manufacturer documents: the ABB M3BP product note, the Leroy-Somer LSA 47.2 data sheet, the Wittur WSG brochure, and the Baumueller DS/DSD catalogue.
+• Dataset: synchronous_machine.csv (557 rows).
+Content
+Records
+ABB M3BP motors, 400 V 50 Hz
+90
+LSA 47.2 rating cells (7 variants)
+140
+LSA 47.2 parameters (reactances, time constants, excitation)
+308
+Wittur operating points (WSG-08, -19, -29)
+162
+Baumueller DS motors
+118
+Baumueller DSD motors
+64
+Fault records (original wording kept)
+37
+Fault data-need links
+328
+Machines (all kinds)
+346
+Physical parameters
+628
+Equations
+17
+• Normalised: reactances from % to p.u., time constants from ms to s, and decimal commas to points, with originals kept next to the converted values.
+• Merged duplicates: the five real-catalogue rows backed by the ABB and LSA PDFs were merged into the manufacturer records, and the two CSV copies were ingested once.
+• Renamed: IDs SM-xx and AM-xx meant different machines in the illustrative and real catalogues, so they are now prefixed ILL- and RC-.
+• Not created: Raw_Signals, Models and Linguistic_Observations, because no waveforms, spectra, FEM, models or technician observations were supplied.
+C. Data quality
+Verified against supplied PDFs
+• The fault CSV matches its PDF (37 of 37 records, severities and data boxes).
+• The real-catalogue LSA S4 and M8 rows match the data sheet (16 of 16 values).
+• The three ABB rows in the real catalogue match the ABB table.
+Source anomalies, stored as printed and flagged
+• ABB 280SMC 6-pole: printed torque 506 Nm against 530 Nm computed from power and speed.
+• LSA 47.2 M7, 60 Hz stand-by: 554 kW printed against 544 kW from 680 kVA x 0.8.
+• Baumueller DS: five rows print MN and IN as 0.0 (stored blank, original kept), and S3 current is below standstill current I0 in 10 rows.
+• Wittur WSG-19 load: the overview says up to 3500 kg but the table lists 3600 kg.
+• Wittur currents: 51 distinct current values across 162 rows, so they look like inverter rating steps. Do not derive a torque constant from them.
+synchronous_machine.csv is the biggest problem
+• It has no machine ID, units, instrument, date or licence, so it was stored as UNKNOWN provenance, not MEASURED.
+• Column e equals 1 - PF exactly.
+• If - dIf is exactly 1.18 in every row, so dIf leaks the target if If is predicted.
+• 63 rows have an If that stays flat while PF changes.
+• One grid point is missing (Iy = 4.6, PF 0.85).
+Other points
+• Illustrative AM-01: it is labelled "ABB" but matches no ABB datasheet row.
+• Real-catalogue note: its LSA 47.2 note says reactance saturation is not stated, but the data sheet labels it.
+• Template log: the real Machine_Measurements_Log.csv was not supplied, only the template with three synthetic rows.
+• Details: the 26 conflicts are in the Conflicts_and_Quality sheet.
+D. Gap closure
+The Estimates_and_Gaps sheet lists 24 gaps.
+• Physical engine may close:
+    ◦ Rated slip and the LSA rated current are already calculated.
+    ◦ Baumueller DSD pole count is derived: 8 poles from fN and nN.
+    ◦ ABB equivalent-circuit parameters could be fitted from the catalogue points, but only as a model estimate. Rs and Rr are not separable without no-load and locked-rotor tests.
+• Recoverable from supplied files, not yet done: LSA efficiency charts, the ABB footnote 3, the LSA mechanical tables and one unparsed Baumueller row. All need page images.
+• Needs new data or external documents:
+    ◦ Real measurements and healthy baselines at each load.
+    ◦ Alarm limits (the datasheet gives none).
+    ◦ Resistances and PM flux linkage for the Wittur motors.
+    ◦ Origin and units of the V-curve data.
+    ◦ The primary PDFs behind the unverified catalogue rows.
+• Not resolvable: the Baumueller 6000 min-1 zero ratings and the WSG-19.4 missing point at 4.0 m/s.
+E. Provenance
+Every value in the workbook is DOCUMENTED, CALCULATED, ASSUMED or UNKNOWN. This batch contains nothing MEASURED, SIMULATED, FEM_SIMULATED, AI_INFERRED or EXPERT_REPORTED. No machine is a physical unit with a serial number.
+F. Integration recommendations
+• Suitable for the database: the fault catalogue, ABB, LSA, Wittur and Baumueller rows (flagged rows noted in the Integration_Recs sheet).
+• Suitable for physical-model calibration:
+    ◦ LSA reactances, time constants and excitation at rated load.
+    ◦ ABB rated points.
+    ◦ Wittur torque, speed and power.
+    ◦ Baumueller kT, kE, kD, MR, inertia and mass.
+• Not suitable for AI training yet: nothing in this batch.
+• Held until the primary PDFs are checked: the unverified real-catalogue rows (HOLD_UNVERIFIED).
+• Isolated: the illustrative catalogue, the synthetic template rows and the V-curve data.
+G. Change log
+All records are new, since this is the first batch. The schema additions, rejected records and five unresolved decisions are in the Change_Log sheet. The unresolved decisions include the base of the LSA per-cent reactances, whether the Baumueller DS motors are permanent-magnet, and what to do with the V-curve dataset.
+Open questions
+• Do you have the origin and units of synchronous_machine.csv? They are needed before it can be used.
+• Should the remaining Baumueller pages and the LSA charts be ingested next?
+• Can you supply the real measurement log?
+Magnetic Field Presentation – Method, Equations and Graph Guide
+AC Machine Diagnosis System · module fieldviz.py (used by the Field page and the LaTeX report) · 25 October 2026
+Model status, stated once and valid for everything below: the field pictures are an analytical, first-harmonic representation computed from the machine model’s currents. They are not finite-element results, not measured field maps, and the absolute tesla values depend on an input you choose (the peak gap flux density). They show shape, symmetry and trends, not exact local values.
+1. What the module needs and where it comes from
+Quantity
+Symbol
+Source in the project
+Supply frequency
+f, ω = 2πf
+machine nameplate
+Pole pairs
+p
+nameplate (poles / 2)
+Phase current phasors in the air-gap branch (rms)
+Iₐ, I_b, I_c
+Machine.run() output Imag (IM: magnetising-branch current; SM: stator current)
+Magnetising reactance
+Xm (IM), Xd (SM)
+fitted circuit parameters (_cal_im, _cal_sm)
+SM field current, load angle
+If, δ
+run() outputs If_A, delta_deg; rated field current If_n; rated EMF E_n
+Rotor cage bars
+Nr
+Nbars (28 if blank)
+Peak gap flux density of the healthy machine at rated load
+B_ref
+your input on the Field page, default 0.9 T
+Every picture is therefore computed for a chosen case (healthy or one of the fault cases in fault_cases()) at a chosen load, so that the healthy and faulty pictures belong to the same operating point.
+2. Equations
+2.1 Effective magnetising current
+For an induction machine the three phasors are I_k = Imag_k.
+For a synchronous machine the air-gap field is produced by the armature and the rotor field. The rotor field is represented by an equivalent stator current:
+E      = E_n · (If / If_n)                 (linear magnetisation, same assumption as the model)
+∠E     = −δ                                (motor convention, δ from the model)
+I_f,eq = E · exp(j∠E) / (j · Xd)
+I_k    = Imag_k + I_f,eq · [1, a², a]_k      (positive sequence, a = exp(j2π/3); phases a, b, c)
+This follows from V = E + jXd·I: the flux linkage seen by the stator is Ld·i plus the field contribution, so the field is equivalent to a current E/(jXd). It is a physical argument, but it is my modelling choice and has not been checked against a measured SM.
+2.2 Instantaneous currents
+i_k(t) = √2 · |I_k| · cos(ωt + ∠I_k),     k = 0, 1, 2   (phases a, b, c)
+2.3 Air-gap MMF wave (first harmonic)
+S(θ, t) = Σ_k  i_k(t) · cos( pθ − k·2π/3 )
+θ is the mechanical angle around the stator. For a balanced set this is a wave of constant amplitude 1.5·√2·I rotating at ω/p. For an unbalanced set it is a forward plus a backward wave, so its amplitude pulsates.
+2.4 Calibration to tesla
+The gap flux density is taken proportional to the MMF:
+B_gap(θ, t) = κ · S(θ, t)
+κ = B_ref / max over (θ, t) of | S_healthy,rated |
+So by construction the healthy machine at rated load has a peak gap density of exactly B_ref, and every other case uses the same κ. A fault or an over-voltage then shows up as a change in tesla relative to that reference. If you change B_ref, all values scale together.
+2.5 Flux linkage per phase
+λ_k(t) = L · i_k(t),     L = Xm/ω (IM)   or   Xd/ω (SM)        [shown in mWb·turn]
+Sanity check (in-model): for the default induction machine the amplitude is about 930 mWb·turn, against √2·V_ph/ω ≈ 1040 mWb·turn for the terminal voltage. The difference is the stator leakage and resistance drop, which is the expected direction and size.
+2.6 Space-vector components
+i_α = (2/3)·( i_a − ½ i_b − ½ i_c )
+i_β = (2/3)·(√3/2)·( i_b − i_c )
+λ_α = L·i_α,   λ_β = L·i_β
+A balanced set draws a circle in the (λα, λβ) plane. Any asymmetry turns the circle into an ellipse.
+2.7 Peak resultant density
+B_peak(t) = κ · max over θ of | S(θ, t) |
+Constant for a balanced field, ripple at twice the supply frequency for an unbalanced one.
+3. Cross-section picture (FEM-style map)
+3.1 Geometry used (normalised, outer radius = 1)
+Radius
+Meaning
+1.00
+stator outer surface
+0.80
+start of stator yoke (below it: teeth and slots)
+0.62
+stator bore
+0.595
+rotor surface (air gap about 0.025)
+0.40
+start of rotor yoke
+0.17
+shaft
+Stator slots: Qs = 6·p·q with q = 3 (reduced to 2 or 1 if Qs would exceed 72). Rotor, induction: Nr bars with parallel-sided slots, rotating at the slip speed (1 − s)·ω/p. Rotor, synchronous: salient poles whose axis is at θ_d = (ωt + ∠E − π/2)/p. This is a generic geometry; it is not your machine’s drawing, because the project has no slot or winding data.
+3.2 Flux lines
+The lines are contours of a flux function A(r, θ):
+F(θ)   = κ · R_g / p · Σ_k i_k(t) · sin( pθ − k·2π/3 ),    R_g = (R_stator bore + R_rotor)/2
+A(r, θ) = F(θ) · h(r)
+h(r) equals 1 across teeth and gap (flux lines are radial) and falls smoothly to 0 through the two yokes (lines turn and run circumferentially). The radial component is Br = (1/r)·∂A/∂θ = κ·S·R_g/r, which reproduces the gap density of section 2.4 at r = R_g. Sixteen equally spaced levels of A are drawn.
+3.3 Colour: |B| in tesla
+Region
+Estimate
+Air gap
+|B| = κ·|S|
+Teeth (stator and rotor)
+1.55 · κ·|S| · min(1, R_g/r) (1.55 = slot pitch / tooth width: teeth are more loaded than the gap)
+Yokes
+0.80 (stator) or 0.72 (rotor) · 1.55 · S_max · |F(θ)| / F_max + small offset (yoke flux = flux function)
+Slots
+small leakage value, 0.03 T plus a fraction of the local MMF
+The colour scale has 20 bands of 0.07 T from 0.07 to 1.40 T, plus a top band above 1.40 T, which means saturation onset. The tooth factor 1.55 and the yoke factors are my assumptions, chosen to look like typical machines; they are not fitted to measured data.
+3.4 How to read it
+• A balanced healthy machine shows a symmetric pattern: 2p equal regions of high density, rotating when you move the ωt slider.
+• Slots appear as low-density (cyan) strips between the teeth; teeth carry the highest density.
+• Magenta, above 1.4 T, flags teeth that would be saturated. Raise the load or the voltage case to see it.
+• Compare the healthy picture and the fault picture at the same ωt and load.
+4. Flux versus time (Y axis: flux, X axis: time)
+The X axis is time in milliseconds or electrical angle ωt in degrees (switch on the page). The number of periods shown is 1 to 4. The Y axis has four options:
+Y option
+Quantity
+Equation
+What you see
+Phase flux linkage (a, b, c)
+λ_k(t) in mWb·turn
+2.5
+three sine waves 120° apart; unequal amplitudes mean asymmetry
+Air-gap flux density at a fixed point
+B(θ₀, t) in T
+κ·S(θ₀, t)
+one sine wave; θ₀ is a slider (0 to 180° mechanical); amplitude changes with the point when the field is unbalanced
+Resultant air-gap flux density
+B_peak(t) in T
+2.7
+flat line when balanced; ripple when not; dotted pink line marks 1.4 T
+Space-vector components
+λα(t), λβ(t)
+2.6
+two sine waves 90° apart when balanced
+The healthy curve (solid) and the selected case (dashed) are plotted together when “also show healthy” is ticked.
+5. Space-vector locus
+Plots λβ against λα over one electrical period (equations 2.6). Reading: circle = balanced rotating field; ellipse = unbalance or asymmetry; smaller or larger circle = lower or higher flux (undervoltage or overload). It condenses the three time curves into one picture.
+6. What each case should and should not change
+Case (menu)
+Effect in the model
+Visible in the pictures
+Nominal
+reference
+symmetric map, equal sine waves, circle
+Supply undervoltage
+currents and magnetising flux change with the supply
+smaller amplitudes, smaller circle
+Supply voltage unbalance
+unequal phase currents
+ellipse, ripple in B_peak, uneven map
+Stator turn-to-turn short
+unequal phase currents (single factor SHORT_K)
+ellipse, uneven map; the shorted turns’ own local MMF is not drawn
+Overload
+higher current
+larger amplitudes, more area above 1.4 T
+Field loss (SM)
+lower field current, so lower equivalent field
+smaller flux, changed pole position
+Broken rotor bar(s)
+model changes R2 only; currents stay balanced (I_unb = 0.0 in the test)
+no change, because the model has no rotor-asymmetry field
+The last row is deliberate honesty: the picture must not suggest a broken-bar signature that the physics in the model does not produce.
+7. Limits, checks and possible extension
+Limits. First space harmonic only (no slot, winding or saturation harmonics); constant permeability (no flattening of the field in saturated iron, so values above 1.4 T are indicative only); generic geometry; B_ref is an input, so absolute tesla values are not predictions; no eccentricity, no temperature, no rotor asymmetry.
+Checks performed (in-model, synthetic). Balanced set gives a circle and a flat B_peak; the healthy rated peak gap density equals B_ref by construction; maximum tooth density equals 1.55 × B_ref (1.40 T for 0.9 T); flux linkage is within the expected margin of V/ω; each figure renders for the default induction and synchronous machines. These prove the code follows the equations, not that the field is correct for a real machine.
+Extension that would give real evidence. (1) Compute the same cases in a finite-element tool (for example FEMM) for the machine’s real slot and winding data and compare |B| and flux lines. (2) Add an asymmetry source for broken bars (backward rotor field producing the (1±2s)f components) and test it against the public broken-bar dataset. (3) Compare the stray-flux data of the wound-rotor synchronous generator dataset listed in the audit report with the SM field-loss case.
+8. Where the pictures appear
+• Field page: three views (cross-section, flux vs time, locus), controls for case, load, B_ref, ωt, Y axis, X axis, periods and θ₀; buttons “Save PNG” and “Add to LaTeX report”.
+• LaTeX report: section 6 “Magnetic field” contains the chosen figures on a white background, each with a caption giving the case and load, and a standing sentence that the field is analytical.
+• Example images: samples/field_cross_section_IM.png, samples/field_cross_section_SM.png, samples/flux_vs_time_IM.png.
